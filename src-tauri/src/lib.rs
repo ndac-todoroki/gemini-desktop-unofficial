@@ -12,6 +12,18 @@ fn open_in_browser(app_handle: tauri::AppHandle, url: String) {
     let _ = app_handle.opener().open_url(url, None::<&str>);
 }
 
+#[tauri::command]
+fn emit_title_changed(app_handle: tauri::AppHandle, title: String) {
+    use tauri::Emitter;
+    let _ = app_handle.emit("title-changed", title);
+}
+
+#[tauri::command]
+fn emit_theme_changed(app_handle: tauri::AppHandle, theme: String) {
+    use tauri::Emitter;
+    let _ = app_handle.emit("theme-changed", theme);
+}
+
 // （不要な WebviewBuilder インポートを削除）
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -25,46 +37,76 @@ pub fn run() {
             // window-state プラグイン等による状態復元を上書きするため、明示的にOSタイトルバーをオフにする
             let _ = main_window.set_decorations(false);
 
-            // 子Webview（Gemini）用のスクリプト
             let injection_script = r#"
-                // リンク制御 (一部内部で開く)
-                window.addEventListener('click', (e) => {
-                    const a = e.target.closest('a');
-                    if (!a || !a.href) return;
-                    
-                    const isInternal = a.href.startsWith('https://gemini.google.com') || 
-                                       a.href.startsWith('https://accounts.google.com') ||
-                                       a.href.startsWith('https://myaccount.google.com') ||
-                                       a.href.startsWith('tauri://');
-                                       
-                    if (!isInternal) {
-                        e.preventDefault();
-                        window.__TAURI_INTERNALS__.invoke("open_in_browser", { url: a.href });
-                    }
-                }, { capture: true });
+                (function() {
+                    function init() {
+                        try {
+                            // リンク制御
+                            window.addEventListener('click', (e) => {
+                                const a = e.target.closest('a');
+                                if (!a || !a.href) return;
+                                const isInternal = a.href.startsWith('https://gemini.google.com') || 
+                                                   a.href.startsWith('https://accounts.google.com') ||
+                                                   a.href.startsWith('https://myaccount.google.com') ||
+                                                   a.href.startsWith('tauri://');
+                                if (!isInternal) {
+                                    e.preventDefault();
+                                    window.__TAURI_INTERNALS__.invoke("open_in_browser", { url: a.href });
+                                }
+                            }, { capture: true });
 
-                // テーマ監視 (Geminiに合わせてtheme-changedを発火)
-                const observer = new MutationObserver(() => {
-                    const isDark = document.documentElement.className.includes('dark') || 
-                                   document.body.className.includes('dark') ||
-                                   window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    
-                    const theme = isDark ? 'dark' : 'light';
-                    if (window.__lastTheme !== theme) {
-                        window.__lastTheme = theme;
-                        window.__TAURI_INTERNALS__.emit("theme-changed", theme);
+                            // テーマ監視
+                            const observer = new MutationObserver(() => {
+                                const isDark = !!(document.documentElement && document.documentElement.className.includes('dark')) ||
+                                               !!(document.body && document.body.className.includes('dark')) ||
+                                               !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                                const theme = isDark ? 'dark' : 'light';
+                                if (window.__lastTheme !== theme) {
+                                    window.__lastTheme = theme;
+                                    window.__TAURI_INTERNALS__.invoke("emit_theme_changed", { theme: theme });
+                                }
+                            });
+                            if (document.documentElement) {
+                                observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+                            }
+                            if (document.body) {
+                                observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+                            }
+
+                            // 会話タイトル監視
+                            let lastTitle = "Gemini";
+                            setInterval(() => {
+                                const titleEl = document.querySelector('conversations-list > .conversations-container > .conversation-items-container > a.selected > .conversation-title');
+                                const currentTitle = (titleEl && titleEl.innerText) ? titleEl.innerText.trim() : "";
+                                if (currentTitle !== lastTitle) {
+                                    lastTitle = currentTitle;
+                                    window.__TAURI_INTERNALS__.invoke("emit_title_changed", { title: currentTitle });
+                                }
+                            }, 1000);
+
+                            // 初回送信
+                            setTimeout(() => {
+                                const isDark = !!(document.documentElement && document.documentElement.className.includes('dark')) ||
+                                               !!(document.body && document.body.className.includes('dark')) ||
+                                               !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                                window.__TAURI_INTERNALS__.invoke("emit_theme_changed", { theme: isDark ? 'dark' : 'light' });
+                                const titleEl = document.querySelector('conversations-list > .conversations-container > .conversation-items-container > a.selected > .conversation-title');
+                                if (titleEl && titleEl.innerText) {
+                                    window.__TAURI_INTERNALS__.invoke("emit_title_changed", { title: titleEl.innerText.trim() });
+                                }
+                            }, 1500);
+
+                        } catch(err) {
+                            console.error("[Tauri] injection error:", err);
+                        }
                     }
-                });
-                
-                observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-                observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-                
-                setTimeout(() => {
-                     const isDark = document.documentElement.className.includes('dark') || 
-                                    document.body.className.includes('dark') ||
-                                    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                     window.__TAURI_INTERNALS__.emit("theme-changed", isDark ? 'dark' : 'light');
-                }, 1000);
+
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', init);
+                    } else {
+                        init();
+                    }
+                })();
             "#;
 
             // 子Webviewの作成とアタッチ (tauri v2: window.add_child)
@@ -101,7 +143,7 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet, open_in_browser])
+        .invoke_handler(tauri::generate_handler![greet, open_in_browser, emit_title_changed, emit_theme_changed])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -8,6 +8,7 @@ const appWindow = getCurrentWindow();
 function App() {
   const [isAlwaysOnTop, setIsAlwaysOnTop] = createSignal(false);
   const [_, setTheme] = createSignal("light");
+  const [pageTitle, setPageTitle] = createSignal("");
 
   onMount(async () => {
     // 起動時の「常に最前面」状態を取得
@@ -20,8 +21,14 @@ function App() {
       document.documentElement.setAttribute('data-theme', event.payload);
     });
 
+    // 会話タイトルの変更を受信
+    const unlistenTitle = await listen<string>("title-changed", (event) => {
+      setPageTitle(event.payload);
+    });
+
     onCleanup(() => {
       unlistenTheme();
+      unlistenTitle();
     });
   });
 
@@ -40,13 +47,13 @@ function App() {
       <div class="titlebar">
         {/* ドラッグ可能な領域 */}
         <div data-tauri-drag-region class="drag-region" onMouseDown={() => appWindow.startDragging()}>
-          Gemini
+          Gemini{pageTitle() ? ` : ${pageTitle()}` : ""}
         </div>
-        
+
         {/* コントロールボタン群（右寄せ） */}
         <div class="titlebar-controls">
-          <button 
-            type="button" 
+          <button
+            type="button"
             class={`titlebar-button ${isAlwaysOnTop() ? 'active-pin' : ''}`}
             onClick={toggleAlwaysOnTop}
             title={isAlwaysOnTop() ? "常に最前面: オン" : "常に最前面: オフ"}
@@ -75,7 +82,7 @@ function App() {
           </button>
         </div>
       </div>
-      
+
       {/* メインコンテンツ（Rust側から子のWebviewとして注入される領域） */}
       <div id="webview-container" class="webview-container">
         {/* Tauriのバックエンド側から、この部分に重なるようにWebviewが生成されます */}

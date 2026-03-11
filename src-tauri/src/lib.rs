@@ -76,13 +76,14 @@ pub fn run() {
                             // 会話タイトル監視
                             let lastTitle = "Gemini";
                             setInterval(() => {
-                                const titleEl = document.querySelector('conversations-list > .conversations-container > .conversation-items-container > a.selected > .conversation-title');
-                                const currentTitle = (titleEl && titleEl.innerText) ? titleEl.innerText.trim() : "";
+                                const selectedEl = document.querySelector('conversations-list > .conversations-container > .conversation-items-container > .selected');
+                                const titleEl = selectedEl ? selectedEl.parentElement?.querySelector(".conversation > .conversation-title") : null;
+                                const currentTitle = (titleEl && titleEl.textContent) ? titleEl.textContent.trim() : "";
                                 if (currentTitle !== lastTitle) {
                                     lastTitle = currentTitle;
                                     window.__TAURI_INTERNALS__.invoke("emit_title_changed", { title: currentTitle });
                                 }
-                            }, 1000);
+                            }, 200);
 
                             // 初回送信
                             setTimeout(() => {

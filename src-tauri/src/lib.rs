@@ -72,7 +72,7 @@ pub fn run() {
             use tauri::{PhysicalPosition, PhysicalSize};
 
             let scale_factor = main_window.scale_factor().unwrap_or(1.0);
-            let titlebar_height_px = (32.0 * scale_factor) as u32;
+            let titlebar_height_px = (40.0 * scale_factor) as u32;
             let size = main_window.inner_size().unwrap();
             let height = if size.height > titlebar_height_px { size.height - titlebar_height_px } else { 0 };
 
@@ -89,7 +89,7 @@ pub fn run() {
             main_window.on_window_event(move |event| {
                 if let tauri::WindowEvent::Resized(size) = event {
                     let scale_factor = mw_clone.scale_factor().unwrap_or(1.0);
-                    let titlebar_height_px = (32.0 * scale_factor) as u32;
+                    let titlebar_height_px = (40.0 * scale_factor) as u32;
                     let height = if size.height > titlebar_height_px { size.height - titlebar_height_px } else { 0 };
                     
                     let _ = webview_clone.set_bounds(tauri::Rect {

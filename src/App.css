@@ -1,7 +1,7 @@
 :root {
-  --titlebar-height: 32px;
+  --titlebar-height: 40px;
   /* デフォルトはライトテーマ（Geminiサイドバー近似色） */
-  --titlebar-bg: #f8f9fa;
+  --titlebar-bg: #e9eef6;
   --titlebar-color: #1f1f1f;
   --titlebar-btn-hover: rgba(0, 0, 0, 0.05);
   --titlebar-btn-active: rgba(0, 0, 0, 0.1);

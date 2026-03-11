@@ -7,7 +7,7 @@ const appWindow = getCurrentWindow();
 
 function App() {
   const [isAlwaysOnTop, setIsAlwaysOnTop] = createSignal(false);
-  const [theme, setTheme] = createSignal("light");
+  const [_, setTheme] = createSignal("light");
 
   onMount(async () => {
     // 起動時の「常に最前面」状態を取得
@@ -39,7 +39,7 @@ function App() {
     <div id="app-container" class="theme-windows">
       <div class="titlebar">
         {/* ドラッグ可能な領域 */}
-        <div data-tauri-drag-region class="drag-region">
+        <div data-tauri-drag-region class="drag-region" onMouseDown={() => appWindow.startDragging()}>
           Gemini
         </div>
         

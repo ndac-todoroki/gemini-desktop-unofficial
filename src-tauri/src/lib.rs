@@ -37,9 +37,19 @@ pub fn run() {
             // window-state プラグイン等による状態復元を上書きするため、明示的にOSタイトルバーをオフにする
             let _ = main_window.set_decorations(false);
 
+            // 開発時のみ：起動時にDevToolsを自動表示
+            #[cfg(debug_assertions)]
+            if let Some(wv) = app_handle.get_webview_window("main") {
+                wv.open_devtools();
+            }
+
             let injection_script = r#"
                 (function() {
                     function init() {
+                        // DOMContentLoaded後はURLが確定しているため、メインフレームのみ処理
+                        const url = window.location.href;
+                        if (!url.startsWith('https://gemini.google.com') || url.includes('/_/')) return;
+
                         try {
                             // リンク制御
                             window.addEventListener('click', (e) => {
@@ -56,11 +66,17 @@ pub fn run() {
                             }, { capture: true });
 
                             // テーマ監視
-                            const observer = new MutationObserver(() => {
+                            const getTheme = () => {
+                                const body = document.body;
+                                if (body && body.classList.contains('dark-theme')) return 'dark';
+                                if (body && body.classList.contains('light-theme')) return 'light';
+                                // フォールバック: 従来の方法
                                 const isDark = !!(document.documentElement && document.documentElement.className.includes('dark')) ||
-                                               !!(document.body && document.body.className.includes('dark')) ||
-                                               !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                                const theme = isDark ? 'dark' : 'light';
+                                               !!(body && body.className.includes('dark'));
+                                return isDark ? 'dark' : 'light';
+                            };
+                            const observer = new MutationObserver(() => {
+                                const theme = getTheme();
                                 if (window.__lastTheme !== theme) {
                                     window.__lastTheme = theme;
                                     window.__TAURI_INTERNALS__.invoke("emit_theme_changed", { theme: theme });
@@ -85,12 +101,13 @@ pub fn run() {
                                 }
                             }, 200);
 
-                            // 初回送信
+                            // 初回送信（MutationObserverがまだ送信していない場合のみ）
                             setTimeout(() => {
-                                const isDark = !!(document.documentElement && document.documentElement.className.includes('dark')) ||
-                                               !!(document.body && document.body.className.includes('dark')) ||
-                                               !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                                window.__TAURI_INTERNALS__.invoke("emit_theme_changed", { theme: isDark ? 'dark' : 'light' });
+                                const theme = getTheme();
+                                if (!window.__lastTheme) {
+                                    window.__lastTheme = theme;
+                                    window.__TAURI_INTERNALS__.invoke("emit_theme_changed", { theme });
+                                }
                                 const titleEl = document.querySelector('conversations-list > .conversations-container > .conversation-items-container > a.selected > .conversation-title');
                                 if (titleEl && titleEl.innerText) {
                                     window.__TAURI_INTERNALS__.invoke("emit_title_changed", { title: titleEl.innerText.trim() });

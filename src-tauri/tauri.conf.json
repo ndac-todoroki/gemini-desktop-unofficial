@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "gemini-desktop",
+  "productName": "Gemini Desktop (unofficial)",
   "version": "0.1.0",
   "identifier": "com.todoroki.gemini-desktop",
   "build": {

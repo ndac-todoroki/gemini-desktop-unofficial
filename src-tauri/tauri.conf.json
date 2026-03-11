@@ -15,7 +15,8 @@
         "title": "Google Gemini",
         "width": 1000,
         "height": 800,
-        "url": "https://gemini.google.com" 
+        "url": "/",
+        "decorations": false
       }
     ],
     "security": {

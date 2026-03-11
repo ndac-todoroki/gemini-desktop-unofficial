@@ -1,5 +1,5 @@
 import { createSignal, onMount, onCleanup } from "solid-js";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import "./App.css";
 
@@ -9,6 +9,8 @@ function App() {
   const [isAlwaysOnTop, setIsAlwaysOnTop] = createSignal(false);
   const [_, setTheme] = createSignal("light");
   const [pageTitle, setPageTitle] = createSignal("");
+  const [isRolledUp, setIsRolledUp] = createSignal(false);
+  let savedHeight = 0;
 
   onMount(async () => {
     // 起動時の「常に最前面」状態を取得
@@ -42,11 +44,34 @@ function App() {
   const toggleMaximize = () => appWindow.toggleMaximize();
   const close = () => appWindow.close();
 
+  const toggleRollUp = async () => {
+    const size = await appWindow.innerSize();
+    if (!isRolledUp()) {
+      savedHeight = size.height;
+      await appWindow.setSize(new LogicalSize(size.width / window.devicePixelRatio, 40));
+      await appWindow.setResizable(false);
+      setIsRolledUp(true);
+    } else {
+      await appWindow.setResizable(true);
+      await appWindow.setSize(new LogicalSize(size.width / window.devicePixelRatio, savedHeight / window.devicePixelRatio));
+      setIsRolledUp(false);
+    }
+  };
+
+  const handleTitlebarMouseDown = (e: MouseEvent) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      toggleRollUp();
+    } else if (e.button === 0) {
+      appWindow.startDragging();
+    }
+  };
+
   return (
     <div id="app-container" class="theme-windows">
       <div class="titlebar">
         {/* ドラッグ可能な領域 */}
-        <div data-tauri-drag-region class="drag-region" onMouseDown={() => appWindow.startDragging()}>
+        <div data-tauri-drag-region class="drag-region" onMouseDown={handleTitlebarMouseDown}>
           Gemini{pageTitle() ? ` : ${pageTitle()}` : ""}
         </div>
 

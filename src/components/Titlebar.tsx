@@ -31,6 +31,7 @@ export default function Titlebar() {
     const [activeNotif, setActiveNotif] = createSignal<AppNotification | null>(null);
     const [animState, setAnimState] = createSignal<AnimState>("idle");
     const [isProcessing, setIsProcessing] = createSignal(false);
+    const [_, setTheme] = createSignal("light");
 
     // 通知キューを順番に処理
     const processQueue = async () => {
@@ -77,10 +78,18 @@ export default function Titlebar() {
     });
 
     onMount(async () => {
+        // Tauri内部（lib.rsからのインジェクションなど）から送られてくるテーマ変更イベントをリッスン
+        const unlistenTheme = await listen<string>("theme-changed", (event) => {
+            setTheme(event.payload);
+            document.documentElement.setAttribute('data-theme', event.payload);
+        });
+
+        // 会話タイトルの変更を受信
         const unlistenTitle = await listen<string>("title-changed", (event) => {
             setPageTitle(event.payload);
         });
 
+        // アプリケーション通知の受信
         const unlistenNotif = await listen<AppNotification>("app-notification", (event) => {
             const { id: _, ...rest } = event.payload;
             setNotifications((prev) => [
@@ -90,6 +99,7 @@ export default function Titlebar() {
         });
 
         onCleanup(() => {
+            unlistenTheme();
             unlistenTitle();
             unlistenNotif();
         });

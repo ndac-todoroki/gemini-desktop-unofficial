@@ -24,10 +24,32 @@ fn emit_theme_changed(app_handle: tauri::AppHandle, theme: String) {
     let _ = app_handle.emit("theme-changed", theme);
 }
 
+#[tauri::command]
+fn copy_markdown_to_clipboard(app_handle: tauri::AppHandle, html: String) -> Result<(), String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    use tauri::Emitter;
+    
+    match html_to_markdown_rs::convert(&html, Default::default()) {
+        Ok(markdown) => {
+            if let Err(e) = app_handle.clipboard().write_text(markdown) {
+                let _ = app_handle.emit("markdown-copy-failed", e.to_string());
+                return Err(e.to_string());
+            }
+            let _ = app_handle.emit("markdown-copied", ());
+            Ok(())
+        }
+        Err(e) => {
+            let _ = app_handle.emit("markdown-copy-failed", e.to_string());
+            Err(e.to_string())
+        }
+    }
+}
+
 // （不要な WebviewBuilder インポートを削除）
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -114,6 +136,63 @@ pub fn run() {
                                 }
                             }, 1500);
 
+                            // --- Markdown Copy Feature ---
+                            function createCopyButton() {
+                                const btn = document.createElement('button');
+                                btn.className = 'markdown-copy-btn mat-icon';
+                                btn.title = 'Copy as Markdown';
+                                btn.setAttribute('aria-label', 'Copy as Markdown');
+                                btn.style.cssText = 'background:transparent;border:none;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--gemini-color-on-surface-variant, #444746);';
+                                btn.onmouseenter = () => btn.style.backgroundColor = 'var(--gemini-color-surface-variant, rgba(0,0,0,0.05))';
+                                btn.onmouseleave = () => btn.style.backgroundColor = 'transparent';
+                                
+                                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                                svg.setAttribute("width", "24");
+                                svg.setAttribute("height", "24");
+                                svg.setAttribute("fill", "currentColor");
+                                svg.setAttribute("viewBox", "0 0 16 16");
+                                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                                path.setAttribute("d", "M14.85 3H1.15C.52 3 0 3.52 0 4.15v7.7c0 .63.52 1.15 1.15 1.15h13.7c.63 0 1.15-.52 1.15-1.15v-7.7C16 3.52 15.48 3 14.85 3zM9 11H7V5.8L5.5 8.2 4 5.8V11H2V5h2l1.5 2.3L7 5h2v6zm2.99.5L9.5 8H11V5h2v3h1.5l-2.51 3.5z");
+                                svg.appendChild(path);
+                                btn.appendChild(svg);
+                                
+                                return btn;
+                            }
+                            
+                            async function handleCopy(e) {
+                                const btn = e.currentTarget;
+                                const container = btn.closest('model-response') || btn.closest('.response-container');
+                                if (!container) return;
+                                const msgContent = container.querySelector('message-content');
+                                if (!msgContent) return;
+                                try {
+                                    // Make button visually distinct as it's computing
+                                    btn.style.opacity = '0.5';
+                                    await window.__TAURI_INTERNALS__.invoke('copy_markdown_to_clipboard', { html: msgContent.innerHTML });
+                                    // Make sure we bring the opacity back (user requested no toast feedback locally)
+                                    btn.style.opacity = '1';
+                                } catch(err) {
+                                    console.error("Markdown copy error:", err);
+                                    btn.style.opacity = '1';
+                                }
+                            }
+                            function processNode(node) {
+                                if (node.nodeType === 1) { // ELEMENT_NODE
+                                    const actionBars = (node.matches && node.matches('message-actions')) ? [node] : Array.from(node.querySelectorAll('message-actions'));
+                                    actionBars.forEach(bar => {
+                                        if (bar.querySelector('.markdown-copy-btn')) return;
+                                        const btn = createCopyButton();
+                                        btn.addEventListener('click', handleCopy);
+                                        // Geminiの場合、user-feedbackの中に直接追加するか、既存のボタンコンテナを探す
+                                        const container = bar.querySelector('.buttons-container') || bar;
+                                        container.querySelector(".actions-container-v2 > .buttons-container-v2").appendChild(btn);
+                                    });
+                                }
+                            }
+                            const copyObserver = new MutationObserver(mutations => mutations.forEach(m => m.addedNodes.forEach(processNode)));
+                            processNode(document.body);
+                            copyObserver.observe(document.body, { childList: true, subtree: true });
+
                         } catch(err) {
                             console.error("[Tauri] injection error:", err);
                         }
@@ -161,7 +240,7 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet, open_in_browser, emit_title_changed, emit_theme_changed])
+        .invoke_handler(tauri::generate_handler![greet, open_in_browser, emit_title_changed, emit_theme_changed, copy_markdown_to_clipboard])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

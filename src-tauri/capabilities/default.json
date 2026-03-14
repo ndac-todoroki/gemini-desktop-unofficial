@@ -15,7 +15,8 @@
     "core:window:allow-set-size",
     "core:window:allow-inner-size",
     "core:window:allow-set-resizable",
-    "core:event:default"
+    "core:event:default",
+    "clipboard-manager:default"
   ],
   "remote": {
     "urls": ["https://gemini.google.com"]

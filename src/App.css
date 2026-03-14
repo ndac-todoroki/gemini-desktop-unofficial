@@ -1,6 +1,6 @@
+/* App.css に残す内容 */
 :root {
   --titlebar-height: 40px;
-  /* デフォルトはライトテーマ（Geminiサイドバー近似色） */
   --titlebar-bg: #e9eef6;
   --titlebar-color: #1f1f1f;
   --titlebar-btn-hover: rgba(0, 0, 0, 0.05);
@@ -9,7 +9,6 @@
   --titlebar-close-color: #ffffff;
 }
 
-/* ダークテーマの色設定 */
 :root[data-theme="dark"] {
   --titlebar-bg: #1e1f20;
   --titlebar-color: #e3e3e3;
@@ -31,76 +30,6 @@ body {
   width: 100vw;
 }
 
-/* タイトルバー全体 */
-.titlebar {
-  height: var(--titlebar-height);
-  background: var(--titlebar-bg);
-  color: var(--titlebar-color);
-  user-select: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transition: background-color 0.2s, color 0.2s;
-  box-sizing: border-box;
-}
-
-/* ドラッグ領域（ボタン以外の部分） */
-.titlebar .drag-region {
-  flex-grow: 1;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding-left: 12px;
-  font-size: 13px;
-  font-weight: 500;
-  /* Tauriにドラッグを許可する領域として認識させる属性はDOM要素側につけます */
-}
-
-/* ウィンドウコントロールボタンエリア（Windows風 右寄せ） */
-.titlebar-controls {
-  display: flex;
-  height: 100%;
-}
-
-.titlebar-button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 46px;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--titlebar-color);
-  cursor: default;
-  transition: background-color 0.1s;
-}
-
-.titlebar-button:hover {
-  background: var(--titlebar-btn-hover);
-}
-
-.titlebar-button:active {
-  background: var(--titlebar-btn-active);
-}
-
-/* ピンボタン（アクティブ状態） */
-.titlebar-button.active-pin {
-  background: var(--titlebar-btn-active);
-  color: #0078d4; /* アクセントカラー */
-}
-
-/* 閉じるボタン専用色 */
-.titlebar-button.close:hover {
-  background: var(--titlebar-close-hover);
-  color: var(--titlebar-close-color);
-}
-
-.titlebar-button.close:active {
-  background: #f1707a;
-  color: var(--titlebar-close-color);
-}
-
-/* iframe 領域 */
 .webview-container {
   flex-grow: 1;
   width: 100%;

@@ -1,0 +1,185 @@
+/* Titlebar.module.css */
+
+/* --- 全体レイアウト --- */
+.titlebar {
+    /* App.css の変数を参照 */
+    height: var(--titlebar-height);
+    background: var(--titlebar-bg);
+    color: var(--titlebar-color);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s;
+    box-sizing: border-box;
+}
+
+/* --- タイトル・ドラッグ領域 --- */
+.dragRegion {
+    flex-grow: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+    cursor: default;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.titleText {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+/* 通知処理中のスタイル */
+.titleHidden {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+/* --- 通知レイヤー --- */
+.notificationLayer {
+    /* 💡 アニメーション時間の変数を定義 */
+    /* フェードイン・広がる時間 */
+    --bg-anim-in: 600ms;
+    /* フェードアウト・縮む時間 */
+    --bg-anim-out: 350ms;
+    /* 背景が出始めてから文字が動くまでの遅延 */
+    --text-delay: 150ms;
+
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+/* 背景グラデーションの基底スタイル */
+.notificationBg {
+    position: absolute;
+    inset: 0;
+
+    /* clip-pathを使って、初期状態は中心の点（見えない）にしておく */
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0;
+    transition: clip-path var(--bg-anim-in) ease-out, opacity var(--bg-anim-in) ease-out;
+}
+
+/* --- アニメーション状態の定義 --- */
+
+.bgVisible {
+    /* 円を十分に広げて背景全体を表示させる */
+    clip-path: circle(150% at 50% 50%);
+    opacity: 1;
+    transition: clip-path var(--bg-anim-in) ease-out, opacity var(--bg-anim-in) ease-out;
+}
+
+.bgExiting {
+    /* 再び中心の点に縮める */
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0;
+    transition: clip-path var(--bg-anim-out) ease-in, opacity var(--bg-anim-out) ease-in;
+}
+
+/* タイプ別背景色の定義（左右端が透明になるグラデーションを復活） */
+.bgSuccess {
+    background: linear-gradient(90deg, transparent 0%, rgba(40, 167, 69, 0.9) 20%, rgba(40, 167, 69, 0.9) 80%, transparent 100%);
+}
+
+.bgFailure {
+    background: linear-gradient(90deg, transparent 0%, rgba(220, 53, 69, 0.9) 20%, rgba(220, 53, 69, 0.9) 80%, transparent 100%);
+}
+
+.bgInfo {
+    background: linear-gradient(90deg, transparent 0%, rgba(23, 162, 184, 0.9) 20%, rgba(23, 162, 184, 0.9) 80%, transparent 100%);
+}
+
+/* 通知テキスト本体 */
+.notificationContent {
+    position: relative;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 50%;
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.contentVisible {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+        opacity 200ms ease var(--text-delay),
+        transform 400ms cubic-bezier(0.175, 0.885, 0.32, 1.275) var(--text-delay);
+}
+
+.contentExiting {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.notificationMessage {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: white;
+    /* 通知テキストは白固定 */
+    font-weight: 500;
+}
+
+.notifIcon {
+    font-size: 12px;
+}
+
+/* --- コントロールボタン群 --- */
+.titlebarControls {
+    display: flex;
+    height: 100%;
+    z-index: 20;
+}
+
+.titlebarButton {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 46px;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: var(--titlebar-color);
+    cursor: default;
+    transition: background-color 0.1s;
+}
+
+.titlebarButton:hover {
+    background: var(--titlebar-btn-hover);
+}
+
+.titlebarButton:active {
+    background: var(--titlebar-btn-active);
+}
+
+.closeButton:hover {
+    background: var(--titlebar-close-hover);
+    color: var(--titlebar-close-color);
+}
+
+.closeButton:active {
+    background: #f1707a;
+    color: var(--titlebar-close-color);
+}
+
+.activePin {
+    background: var(--titlebar-btn-active);
+    color: #0078d4;
+}

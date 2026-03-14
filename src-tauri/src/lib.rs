@@ -24,6 +24,13 @@ fn emit_theme_changed(app_handle: tauri::AppHandle, theme: String) {
     let _ = app_handle.emit("theme-changed", theme);
 }
 
+#[derive(Clone, serde::Serialize)]
+#[serde(tag = "status")]
+enum MarkdownCopyEvent {
+    Success,
+    Error { message: String },
+}
+
 #[tauri::command]
 fn copy_markdown_to_clipboard(app_handle: tauri::AppHandle, html: String) -> Result<(), String> {
     use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -32,14 +39,14 @@ fn copy_markdown_to_clipboard(app_handle: tauri::AppHandle, html: String) -> Res
     match html_to_markdown_rs::convert(&html, Default::default()) {
         Ok(markdown) => {
             if let Err(e) = app_handle.clipboard().write_text(markdown) {
-                let _ = app_handle.emit("markdown-copy-failed", e.to_string());
+                let _ = app_handle.emit("markdown-copy", MarkdownCopyEvent::Error { message: e.to_string() });
                 return Err(e.to_string());
             }
-            let _ = app_handle.emit("markdown-copied", ());
+            let _ = app_handle.emit("markdown-copy", MarkdownCopyEvent::Success);
             Ok(())
         }
         Err(e) => {
-            let _ = app_handle.emit("markdown-copy-failed", e.to_string());
+            let _ = app_handle.emit("markdown-copy", MarkdownCopyEvent::Error { message: e.to_string() });
             Err(e.to_string())
         }
     }

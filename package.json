@@ -4,9 +4,10 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "start": "vite",
-    "dev": "vite",
-    "build": "vite build",
+    "start": "bun run build:inject && vite",
+    "dev": "bun run build:inject && vite",
+    "build": "bun run build:inject && vite build",
+    "build:inject": "bun build ./src/injection-script.ts --outfile=./src/injection-script.js --minify --target=browser",
     "serve": "vite preview",
     "tauri": "tauri"
   },

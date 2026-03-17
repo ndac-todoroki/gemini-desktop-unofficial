@@ -1,12 +1,36 @@
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
+import { execSync } from "child_process";
+import path from "path";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+
+function compileInjectionScript() {
+  try {
+    execSync(`bun run build:inject`, { stdio: "inherit" });
+    console.log("✅ Injection script compiled successfully");
+  } catch (error) {
+    console.error("❌ Failed to compile injection script:", error);
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [solid()],
+  plugins: [
+    solid(),
+    {
+      name: "watch-injection-script",
+      configureServer(server) {
+        server.watcher.add(path.resolve(__dirname, "src/injection-script.ts"));
+        server.watcher.on("change", (file) => {
+          if (file.endsWith("injection-script.ts")) {
+            console.log("🔄 Injection script changed, recompiling...");
+            compileInjectionScript();
+          }
+        });
+      }
+    },
+  ],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

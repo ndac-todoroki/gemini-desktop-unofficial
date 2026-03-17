@@ -22,6 +22,7 @@ The application logo was created with Nano Banana 2.0.
 - 🪟 **Roll-up mode** — middle-click the titlebar to collapse to a slim bar
 - 💬 **Conversation title** — current chat title shown in the titlebar
 - 🔗 **External links** — open in your default browser automatically
+- 📋 **Copy as Markdown** - copy Gemini's answer in Markdown to your clipboard
 
 ## Tech Stack
 

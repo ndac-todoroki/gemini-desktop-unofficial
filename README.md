@@ -1,3 +1,11 @@
+> [!WARNING]
+> 公式デスクトップ版がリリースされたためそちらを利用することを強く推奨します。  
+> AN OFFICIAL VERSION HAS BEEN RELEASED BY GOOGLE. You shall use that.
+>
+> https://gemini.google/jp/desktop/?hl=ja
+>
+> This repository will be archived.
+
 # The **UNOFFICIAL** Gemini Desktop Client
 
 > An **unofficial** desktop client for [Google Gemini](https://gemini.google.com), built with [Tauri v2](https://v2.tauri.app/) + [Solid.js](https://www.solidjs.com/).
